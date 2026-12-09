@@ -1,68 +1,56 @@
-This project was bootstrapped with [Create React App](https://github.com/facebook/create-react-app).
+# olx-practical-test
 
-## Available Scripts
+My solution to a practical test (React front end) from a recruitment process, 2019. The assignment text is not part of this repository.
 
-In the project directory, you can run:
+The app lists classified ads from a JSON file, one page of the data at a time, with pagination, and opens a detail page for an ad (title, date, description, city and its parameters as labels). The page you came from is remembered so "Back" returns to it, and a loading state, an error message and an empty-list message are handled. It is a small showcase of **Redux + redux-observable** (epics with simulated network latency) and Semantic UI React.
 
-### `npm start`
+## Requirements
 
-Runs the app in the development mode.<br>
-Open [http://localhost:3000](http://localhost:3000) to view it in the browser.
+- Node.js 22 or newer and npm 11.
 
-The page will reload if you make edits.<br>
-You will also see any lint errors in the console.
+## Install and run
 
-### `npm test`
+```bash
+npm ci
+npm run dev       # Vite dev server on http://localhost:5173 (stop it yourself)
+```
 
-Launches the test runner in the interactive watch mode.<br>
-See the section about [running tests](https://facebook.github.io/create-react-app/docs/running-tests) for more information.
+The "backend" is a static JSON file, `public/ads.json` (a list of pages, each `{ page, total_pages, ads }`), served with the app. Set `VITE_API_URL` (see [`.env.example`](./.env.example)) to read the same shape from somewhere else.
 
-### `npm run build`
+## Scripts
 
-Builds the app for production to the `build` folder.<br>
-It correctly bundles React in production mode and optimizes the build for the best performance.
+| Script            | What it does                                                                            |
+| ----------------- | --------------------------------------------------------------------------------------- |
+| `npm run dev`     | Vite dev server.                                                                        |
+| `npm run build`   | Production build into `dist/`.                                                          |
+| `npm run preview` | Serves `dist/` locally.                                                                 |
+| `npm test`        | Vitest + Testing Library (jsdom): API, reducer, epics and the whole app (fetch mocked). |
+| `npm run lint`    | ESLint (flat config, React and hooks rules).                                            |
+| `npm run format`  | Prettier, writing changes (`format:check` only checks).                                 |
+| `npm run check`   | Lint, format check, tests and build (what CI runs).                                     |
 
-The build is minified and the filenames include the hashes.<br>
-Your app is ready to be deployed!
+## Project layout
 
-See the section about [deployment](https://facebook.github.io/create-react-app/docs/deployment) for more information.
+- `src/api/`: loads the JSON and returns a page or one ad (rejects with "Page not found" / "Item not found").
+- `src/ducks/item.js`: action types and creators, reducer and epics for the list and the detail (the "ducks" layout); `src/conf/redux-store.js` wires reducer, epic middleware and, only while developing, the action logger.
+- `src/components/`: `item-list` and `item-detail` are the containers (hooks: store, URL), `presenter.jsx` files are the pure views, `item-box.jsx` is one card.
+- Routes: `/` redirects to `/list`; `/list?page=N`; `/list/:itemId`. The page lives in the URL, so it survives reloads and back/forward.
+- Key choices and limits: React 18 (not 19: Semantic UI React 2.1 supports up to React 18 and relies on `findDOMNode`), Redux 4 with redux-observable 2 (the version for Redux 5 is still a release candidate), `connected-react-router` (abandoned) replaced by React Router 7 hooks.
 
-### `npm run eject`
+## Supply-chain protections
 
-**Note: this is a one-way operation. Once you `eject`, you can’t go back!**
+- **No dependency install scripts.** `ignore-scripts=true` in `.npmrc`; nothing here needs one.
+- **Exact versions, no ranges.** `save-exact=true`; every dependency entry is exact and `package-lock.json` is committed. CI installs with `npm ci`.
+- **3-day quarantine.** `min-release-age=3` in `.npmrc`: npm refuses versions published less than 3 days ago.
+- **Engines enforced.** `engine-strict=true` with `"engines": {"node": ">=22.0.0"}`; `packageManager` pins npm.
+- **GitHub Actions pinned by SHA** (`uses: owner/repo@<sha> # vX.Y.Z`), `contents: read` permissions, CodeQL and dependency review on pull requests.
+- **Dependabot** (`.github/dependabot.yml`) bumps everything weekly with a 3-day cooldown.
+- `npm audit` runs in CI and fails on high or critical advisories (`audit-level=high`).
 
-If you aren’t satisfied with the build tool and configuration choices, you can `eject` at any time. This command will remove the single build dependency from your project.
+## Security
 
-Instead, it will copy all the configuration files and the transitive dependencies (Webpack, Babel, ESLint, etc) right into your project so you have full control over them. All of the commands except `eject` will still work, but they will point to the copied scripts so you can tweak them. At this point you’re on your own.
+See [SECURITY.md](./SECURITY.md).
 
-You don’t have to ever use `eject`. The curated feature set is suitable for small and middle deployments, and you shouldn’t feel obligated to use this feature. However we understand that this tool wouldn’t be useful if you couldn’t customize it when you are ready for it.
+## License
 
-## Learn More
-
-You can learn more in the [Create React App documentation](https://facebook.github.io/create-react-app/docs/getting-started).
-
-To learn React, check out the [React documentation](https://reactjs.org/).
-
-### Code Splitting
-
-This section has moved here: https://facebook.github.io/create-react-app/docs/code-splitting
-
-### Analyzing the Bundle Size
-
-This section has moved here: https://facebook.github.io/create-react-app/docs/analyzing-the-bundle-size
-
-### Making a Progressive Web App
-
-This section has moved here: https://facebook.github.io/create-react-app/docs/making-a-progressive-web-app
-
-### Advanced Configuration
-
-This section has moved here: https://facebook.github.io/create-react-app/docs/advanced-configuration
-
-### Deployment
-
-This section has moved here: https://facebook.github.io/create-react-app/docs/deployment
-
-### `npm run build` fails to minify
-
-This section has moved here: https://facebook.github.io/create-react-app/docs/troubleshooting#npm-run-build-fails-to-minify
+MIT, see [LICENSE](./LICENSE).
