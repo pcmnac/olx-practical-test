@@ -1,42 +1,30 @@
-/*
+// Simulates a real backend by reading the sample data (public/ads.json, a list of pages of ads).
+// Override the location with VITE_API_URL.
 
-This module just simulates a real backend service by using the fake data provided by ads.json
+const DATA_URL = import.meta.env.VITE_API_URL || '/ads.json';
 
-*/
-
-const FAKE_DATA_URL = 'http://localhost:8080/ads.json';
-
-const listItems = (page = 1) => fetch(FAKE_DATA_URL)
-    .then(res => res.json())
-    .then(pages => {
-
-        page = +page;
-
-        if (page > 0 && page <= pages.length) {
-            return pages[page - 1];    
-        }
-        
-        throw new Error('Page not found');
-    });
-
-const getItem = id => fetch(FAKE_DATA_URL)
-    .then(res => res.json())
-    .then(pages => {
-
-        for (let p = 0; p < pages.length; p++) {
-            const page = pages[p];
-
-            for (let i = 0; i < page.ads.length; i++) {
-                const item = page.ads[i];
-                if (item.id === id) return item;
-            }
-        }
-
-        throw new Error('Item not found');
-    });
-
-export {
-    listItems,
-    getItem,
+async function loadPages() {
+  const res = await fetch(DATA_URL);
+  if (!res.ok) throw new Error(`Could not load the ads (HTTP ${res.status})`);
+  return res.json();
 }
 
+/** Returns one page `{ page, total_pages, ads }` (1-based). Rejects when the page does not exist. */
+export async function listItems(page = 1) {
+  const pages = await loadPages();
+  const number = Number(page);
+  if (Number.isInteger(number) && number > 0 && number <= pages.length) {
+    return pages[number - 1];
+  }
+  throw new Error('Page not found');
+}
+
+/** Returns the ad with the given id from any page. Rejects when it does not exist. */
+export async function getItem(id) {
+  const pages = await loadPages();
+  for (const page of pages) {
+    const item = page.ads.find((ad) => ad.id === id);
+    if (item) return item;
+  }
+  throw new Error('Item not found');
+}
