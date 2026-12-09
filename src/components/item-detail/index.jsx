@@ -1,55 +1,30 @@
-import React, { Component } from 'react';
-import { connect } from 'react-redux';
-import { goBack } from 'connected-react-router';
+import { useEffect } from 'react';
+import { useDispatch, useSelector, useStore } from 'react-redux';
+import { useParams } from 'react-router-dom';
 import { actionCreators } from '../../ducks/item';
 import ItemDetailPresenter from './presenter';
 
-class ItemDetail extends Component {
+export default function ItemDetail() {
+  const { itemId } = useParams();
+  const dispatch = useDispatch();
+  const store = useStore();
+  const { selected, itemError, loadingItem, page } = useSelector(
+    (state) => state.item,
+  );
 
-    componentDidMount() {
-        console.log('ItemDetail component mounted');
-        const {
-            item,
-            match: {
-                params: {
-                    itemId,
-                },
-            },
-            detailItem,
-        } = this.props;
+  useEffect(() => {
+    // The item already in the store (coming from the list) is not fetched again.
+    const cached = store.getState().item.selected;
+    if (!cached || cached.id !== itemId)
+      dispatch(actionCreators.detailItem(itemId));
+  }, [itemId, dispatch, store]);
 
-        if (!item || item.id !== itemId) {
-            console.log(`querying for item ${itemId} after mount and not found in cache`);
-            detailItem(itemId);
-        }
-    }
-
-    handleBackClick = () => {
-        this.props.goBack();
-    }
-
-    render() {
-
-        return (
-            <ItemDetailPresenter {...this.props} />
-        )
-    }
+  return (
+    <ItemDetailPresenter
+      item={selected}
+      loading={loadingItem}
+      error={itemError}
+      page={page}
+    />
+  );
 }
-
-const mapStateToProps = ({
-    item: {
-        selected,
-        itemError,
-        loadingItem,
-        itemLoadedFromRouter,
-        page,
-    }
-}) => ({
-    item: selected,
-    loading: loadingItem,
-    error: itemError,
-    itemLoadedFromRouter,
-    page,
-});
-
-export default connect(mapStateToProps, { ...actionCreators, goBack })(ItemDetail);

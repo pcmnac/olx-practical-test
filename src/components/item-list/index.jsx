@@ -1,78 +1,38 @@
-import React, { Component } from 'react';
-import { connect } from 'react-redux';
-import queryString from 'query-string';
-import { push } from 'connected-react-router';
+import { useEffect } from 'react';
+import { useDispatch, useSelector, useStore } from 'react-redux';
+import { useNavigate, useSearchParams } from 'react-router-dom';
 import { actionCreators } from '../../ducks/item';
 import ItemListPresenter from './presenter';
 
-class ItemList extends Component {
+export default function ItemList() {
+  const dispatch = useDispatch();
+  const store = useStore();
+  const navigate = useNavigate();
+  const [searchParams] = useSearchParams();
+  const { list, totalPages, page, loadingList, listError } = useSelector(
+    (state) => state.item,
+  );
+  const requestedPage = Number(searchParams.get('page')) || 1;
 
-    componentDidMount() {
-        console.log('ItemList component mounted');
-        const { listItems, search, page:  cachedPage } = this.props;
-        const page = +queryString.parse(search).page || 1;
-
-        if (page !== cachedPage) {
-            console.log(`querying for page ${page} after mount and cache not found`);
-            listItems(page);
-        }
+  useEffect(() => {
+    // The page already in the store (for instance when coming back from the detail) is not fetched again.
+    if (requestedPage !== store.getState().item.page) {
+      dispatch(actionCreators.listItems(requestedPage));
     }
+  }, [requestedPage, dispatch, store]);
 
-    componentDidUpdate(prevProps) {
-        console.log('ItemList component updated');
+  const handlePageChange = (event, { activePage }) => {
+    navigate({ pathname: '/list', search: `?page=${activePage}` });
+  };
 
-        const { listItems, search, page:  cachedPage } = this.props;
-        const prevPage = +queryString.parse(prevProps.search).page;
-        const page = +queryString.parse(search).page || 1;
-
-        if (page && page !== prevPage && page !== cachedPage) {
-            console.log(`querying for page ${page} after update`)
-            listItems(page);
-        }
-    }
-
-    handlePageChange = (event, { activePage }) => {
-        this.props.push({
-            pathname: this.props.pathname,
-            search: `?${queryString.stringify({
-                page: activePage,
-            })}`,
-        });
-    }
-
-
-    render() {
-        return (
-            <ItemListPresenter
-                {...this.props}
-                onPageChange={this.handlePageChange}
-            />
-        );
-    }
+  return (
+    <ItemListPresenter
+      list={list}
+      page={page}
+      totalPages={totalPages}
+      loading={loadingList}
+      error={listError}
+      onPageChange={handlePageChange}
+    />
+  );
 }
-
-const mapStateToProps = ({
-    item: { 
-        list,
-        totalPages,
-        page,
-        loadingList,
-        listError,
-    },
-    router: {
-        location: {
-            pathname,
-            search,
-        } = {},
-    } = {},
-}) => ({
-    list,
-    totalPages,
-    page,
-    loading: loadingList,
-    error: listError,
-    pathname,
-    search,
-});
-
-export default connect(mapStateToProps, { ...actionCreators, push })(ItemList);
